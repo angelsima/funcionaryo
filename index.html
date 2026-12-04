@@ -240,12 +240,12 @@ const DEFAULT_TEXTS={
     instalar:'Instalar en el móvil'
   },
   cargos:{
-    interino:{ masculino:'Interino', femenino:'Interina' },
-    auxiliar:{ masculino:'Auxiliar administrativo', femenino:'Auxiliar administrativa' },
-    administrativo:{ masculino:'Administrativo', femenino:'Administrativa' },
-    jefe_negociado:{ masculino:'Jefe de negociado', femenino:'Jefa de negociado' },
-    jefe_servicio:{ masculino:'Jefe de servicio', femenino:'Jefa de servicio' },
-    prejubilado:{ masculino:'Prejubilado', femenino:'Prejubilada' }
+    interino:{ masculino:'Interino', femenino:'Interina', al_ascender:'' },
+    auxiliar:{ masculino:'Funcionario de carrera', femenino:'Funcionaria de carrera', al_ascender:'Ya tienes la plaza. Ya no te pueden echar: actúa en consecuencia.' },
+    administrativo:{ masculino:'Funcionario con teletrabajo', femenino:'Funcionaria con teletrabajo', al_ascender:'Cámara apagada y «se me ha caído la conexión». Vas aprendiendo.' },
+    jefe_negociado:{ masculino:'Liberado sindical', femenino:'Liberada sindical', al_ascender:'Hoy tu mesa es una pancarta.' },
+    jefe_servicio:{ masculino:'Puesto de libre designación', femenino:'Puesto de libre designación', al_ascender:'Nadie sabe qué haces. Ni tú. Sigue así.' },
+    prejubilado:{ masculino:'Prejubilado', femenino:'Prejubilada', al_ascender:'Ya no vienes, te dejas ver. Aguantas menos, pero el café te dura más.' }
   },
   marcador:{ hora_salida:'Sales a las 15:00', puntos:'puntos', zona_jugador:'Tu puesto de trabajo' },
   animo:{ bien:'Bien', cansado:'Cansad{o}', quemado:'Quemad{o}' },
@@ -310,8 +310,7 @@ const DEFAULT_TEXTS={
     sello_jubilacion:'¡Jubilad{o}!',
     texto_victoria:'Has llegado a las 15:00 sin dar golpe.',
     texto_derrota:'Te has quemado a las {hora}. La gota que colmó el vaso: {culpable}.',
-    ascenso:'¡Ascenso! Ahora eres {cargo}.',
-    ascenso_prejubilado:'Aguantas menos, pero el café te dura más.',
+    ascenso:'¡Ascenso! Nuevo cargo: {cargo}.',
     texto_jubilacion:'Te jubilas sin haber dado un palo al agua. Tu sobrino acaba de sacar la plaza: vuelta a empezar.',
     nuevo_record:'¡Nuevo récord!',
     puntos:'puntos', record:'récord',
@@ -1346,8 +1345,7 @@ function endGame(win){
     line=tx('final.texto_victoria');
     if(playedRank<RANKS.length-1){
       setRank(playedRank+1); stamp.textContent=tx('final.sello_victoria');
-      line+=' '+tx('final.ascenso',{cargo:rankName(rank).toLowerCase()});
-      if(rank===RANKS.length-1) line+=' '+tx('final.ascenso_prejubilado');
+      line+=' '+tx('final.ascenso',{cargo:rankName(rank)}); { const w=tx('cargos.'+RANKS[rank].id+'.al_ascender'); if(w) line+=' '+w; }
       setTimeout(()=>sfx('promo'),900);
     } else { retired=true; setRank(0); stamp.textContent=tx('final.sello_jubilacion'); line=tx('final.texto_jubilacion'); }
     stamp.classList.add('blue');
@@ -1509,6 +1507,7 @@ $('#edReset').addEventListener('click',()=>{
 
 setGender(gender);
 resize();
+/*PWA:JS*/
 /* PWA: instalación y modo sin conexión */
 if('serviceWorker' in navigator && !window.Capacitor && (location.protocol==='https:'||location.hostname==='localhost')){
   window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
