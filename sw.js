@@ -1,6 +1,6 @@
 /* Service worker de FuncionarYo?: permite jugar sin conexión.
    Sube VERSION cada vez que publiques cambios para que los móviles se actualicen. */
-const VERSION = 'funcionaryo-gag-v6';
+const VERSION = 'funcionaryo-gag-v7';
 const FONTS = VERSION + '-fonts';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './privacidad.html',
@@ -25,6 +25,14 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   if (url.origin === location.origin) {
+    if (url.pathname.endsWith('/textos.json')) {
+      // Textos publicados: red primero, caché si no hay conexión
+      e.respondWith(
+        fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; })
+          .catch(() => caches.match(req))
+      );
+      return;
+    }
     if (req.mode === 'navigate') {
       // Red primero para recibir actualizaciones; caché si no hay conexión
       e.respondWith(
