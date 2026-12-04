@@ -1,6 +1,6 @@
 /* Service worker de FuncionarYo?: permite jugar sin conexión.
    Sube VERSION cada vez que publiques cambios para que los móviles se actualicen. */
-const VERSION = 'funcionaryo-gag-v5';
+const VERSION = 'funcionaryo-gag-v6';
 const FONTS = VERSION + '-fonts';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './privacidad.html',
