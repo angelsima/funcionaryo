@@ -198,6 +198,7 @@ a.linkbtn{display:inline-block}
         <div id="edJsonBox">
           <textarea id="edJson" spellcheck="false" aria-label="Textos en formato JSON"></textarea>
           <div class="row"><button class="btn small" id="edCopy">Copiar</button><button class="btn small ghost" id="edApply">Aplicar lo pegado</button></div>
+          <div class="row"><button class="btn small ghost" id="edDownload">Descargar textos.json</button></div>
         </div>
         <div id="edStatus" role="status"></div>
         <div class="row">
@@ -382,8 +383,8 @@ function mergeInto(base,over){
   }
   return base;
 }
-let TEXTS=clone(DEFAULT_TEXTS);
-try{ const saved=lsGet('funcionaryo-textos',null); if(saved) mergeInto(TEXTS,JSON.parse(saved)); }catch(e){}
+let BASE_TEXTS=clone(DEFAULT_TEXTS), TEXTS=clone(DEFAULT_TEXTS), hasLocalTexts=false;
+try{ const saved=lsGet('funcionaryo-textos',null); if(saved){ mergeInto(TEXTS,JSON.parse(saved)); hasLocalTexts=true; } }catch(e){}
 let gender=lsGet('funcionaryo-genero','m')==='f'?'f':'m';
 let seen={}; try{ seen=JSON.parse(lsGet('funcionaryo-seen','{}'))||{}; }catch(e){ seen={}; }
 
@@ -1501,13 +1502,26 @@ $('#edReset').addEventListener('click',()=>{
   const b=$('#edReset');
   if(!resetArmed){ resetArmed=true; b.textContent='Pulsa otra vez para confirmar'; setTimeout(()=>{ resetArmed=false; b.textContent='Restaurar originales'; },3000); return; }
   resetArmed=false; b.textContent='Restaurar originales';
-  TEXTS=clone(DEFAULT_TEXTS); lsDel('funcionaryo-textos'); applyTexts(); buildEditor(); edStatus('Textos originales restaurados');
+  TEXTS=clone(BASE_TEXTS); hasLocalTexts=false; lsDel('funcionaryo-textos'); applyTexts(); buildEditor(); edStatus('Textos originales restaurados');
 });
 
 
 setGender(gender);
 resize();
-/*PWA:JS*/
+/* textos.json (opcional, junto a index.html): los textos publicados para todo el mundo.
+   Si existe, sustituye a los de este archivo. Quien haya editado textos en su navegador sigue viendo los suyos. */
+try{
+  if(/^https?:$/.test(location.protocol)) fetch('textos.json',{cache:'no-cache'})
+    .then(r=>r.ok?r.json():null)
+    .then(d=>{ if(!d||typeof d!=='object') return; BASE_TEXTS=mergeInto(clone(DEFAULT_TEXTS),d); if(!hasLocalTexts){ TEXTS=clone(BASE_TEXTS); applyTexts(); } })
+    .catch(()=>{});
+}catch(e){}
+$('#edDownload').addEventListener('click',()=>{
+  const json=JSON.stringify(TEXTS,null,2);
+  if(/claude|anthropic|usercontent/i.test(location.hostname)){ edStatus('Aquí no se puede descargar: usa «Copiar»'); return; }
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([json],{type:'application/json'})); a.download='textos.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); edStatus('Descargado: súbelo a GitHub junto a index.html'); }
+  catch(e){ edStatus('No se pudo descargar: usa «Copiar»'); }
+});
 /* PWA: instalación y modo sin conexión */
 if('serviceWorker' in navigator && !window.Capacitor && (location.protocol==='https:'||location.hostname==='localhost')){
   window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
